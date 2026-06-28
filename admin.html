@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-bind="admin_title">Admin · Bistro Menu</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+</head>
+<body>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="auth-wrap">
+    <form class="auth-card" id="loginForm">
+      <h1>Welcome back</h1>
+      <p class="sub">Sign in to manage your menu.</p>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password" minlength="6" />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" id="loginBtn">
+        Sign in
+      </button>
+
+      <p class="muted text-center" style="font-size:12px; margin-top:18px;">
+        <a href="index.html">← Back to menu</a>
+      </p>
+    </form>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashView" class="admin-shell hidden">
+    <header class="admin-top">
+      <div class="brand">
+        <span data-bind="admin_title">Admin</span>
+      </div>
+      <div class="right">
+        <span class="who" id="who"></span>
+        <a href="index.html" class="btn btn-ghost" style="padding:8px 14px; font-size:13px;">View menu</a>
+        <button class="btn btn-ghost" id="logoutBtn" style="padding:8px 14px; font-size:13px;">Sign out</button>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <div class="admin-head">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Manage categories, menu items & site settings.</p>
+        </div>
+        <button class="btn btn-primary" id="addBtn">+ Add menu item</button>
+      </div>
+
+      <div class="tabs-bar">
+        <button data-tab="items"     class="active">Menu items</button>
+        <button data-tab="categories">Categories</button>
+        <button data-tab="settings">⚙ Settings</button>
+      </div>
+
+      <!-- ITEMS TAB -->
+      <section id="tab-items">
+        <div id="itemsGrid" class="admin-grid">
+          <div class="loader-wrap" style="grid-column:1/-1;"><div class="spinner"></div></div>
+        </div>
+      </section>
+
+      <!-- CATEGORIES TAB -->
+      <section id="tab-categories" class="hidden">
+        <div style="display:flex; justify-content:flex-end; margin-bottom:18px;">
+          <button class="btn btn-primary" id="addCatBtn">+ Add category</button>
+        </div>
+        <div id="catsGrid" class="admin-grid">
+          <div class="loader-wrap" style="grid-column:1/-1;"><div class="spinner"></div></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS TAB -->
+      <section id="tab-settings" class="hidden">
+        <form id="settingsForm" class="settings-grid">
+
+          <!-- LEFT: text fields -->
+          <div>
+            <div class="field">
+              <label for="setRestaurantName">Restaurant name</label>
+              <input type="text" id="setRestaurantName" maxlength="40" required />
+            </div>
+            <div class="field">
+              <label for="setTagline">Tagline (shown next to logo)</label>
+              <input type="text" id="setTagline" maxlength="40" />
+            </div>
+            <div class="field">
+              <label for="setHeroTitle">Hero title</label>
+              <input type="text" id="setHeroTitle" maxlength="60" />
+            </div>
+            <div class="field">
+              <label for="setHeroSubtitle">Hero subtitle</label>
+              <textarea id="setHeroSubtitle" maxlength="200"></textarea>
+            </div>
+            <div class="field">
+              <label for="setAdminTitle">Dashboard name</label>
+              <input type="text" id="setAdminTitle" maxlength="40" />
+            </div>
+          </div>
+
+          <!-- RIGHT: theme + background -->
+          <div>
+            <div class="field">
+              <label>Theme</label>
+              <div class="theme-picker" id="themePicker">
+                <div class="theme-opt active" data-theme="dark">
+                  <div class="theme-swatch dark"></div>
+                  Dark
+                </div>
+                <div class="theme-opt" data-theme="light">
+                  <div class="theme-swatch light"></div>
+                  Light
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Background template</label>
+              <div class="bg-picker" id="bgPicker">
+                <div class="bg-opt active" data-bg="gradient-gold"> <div class="bg-swatch gold"></div>   Gold gradient  </div>
+                <div class="bg-opt"        data-bg="gradient-ocean"><div class="bg-swatch ocean"></div>  Ocean gradient </div>
+                <div class="bg-opt"        data-bg="gradient-sunset"><div class="bg-swatch sunset"></div> Sunset gradient</div>
+                <div class="bg-opt"        data-bg="pattern-dots"> <div class="bg-swatch dots"></div>   Dotted pattern </div>
+                <div class="bg-opt"        data-bg="solid-dark">   <div class="bg-swatch dark"></div>   Solid dark     </div>
+                <div class="bg-opt"        data-bg="solid-light">  <div class="bg-swatch light"></div>  Solid light    </div>
+                <div class="bg-opt"        data-bg="custom-image"> <div class="bg-swatch image"></div>  Custom image   </div>
+              </div>
+            </div>
+
+            <div class="field" id="customImageField" style="display:none;">
+              <label>Custom background image</label>
+              <label for="setBgImage" class="upload">
+                <div id="bgUploadPrompt">📷 Click to upload an image</div>
+                <div class="hint">JPG / PNG / WEBP — up to 5 MB</div>
+                <input type="file" id="setBgImage" accept="image/*" hidden />
+                <img id="bgPreview" class="upload-preview hidden" alt="" />
+              </label>
+            </div>
+
+            <div class="field">
+              <label>Accent color</label>
+              <div class="color-row">
+                <input type="color" id="setAccentColor" value="#e8b86d" />
+                <input type="text" id="setAccentText" placeholder="#e8b86d" style="flex:1;" />
+              </div>
+            </div>
+          </div>
+
+          <div style="grid-column:1/-1; display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn btn-ghost"  id="resetSettingsBtn">Reset to defaults</button>
+            <button type="submit" class="btn btn-primary" id="saveSettingsBtn">Save settings</button>
+          </div>
+        </form>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ITEM MODAL -->
+  <div id="itemModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="itemModalTitle">New menu item</h3>
+        <button class="x" data-close>✕</button>
+      </div>
+      <form id="itemForm" class="modal-body">
+        <input type="hidden" id="itemId" />
+
+        <div class="row">
+          <div class="field">
+            <label for="itemName">Name *</label>
+            <input type="text" id="itemName" required maxlength="100" />
+          </div>
+          <div class="field">
+            <label for="itemPrice">Price *</label>
+            <input type="number" id="itemPrice" required min="0" step="0.01" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="itemCategory">Category *</label>
+          <select id="itemCategory" required></select>
+        </div>
+
+        <div class="field">
+          <label for="itemDesc">Description</label>
+          <textarea id="itemDesc" maxlength="500"></textarea>
+        </div>
+
+        <div class="field">
+          <label>Image</label>
+          <label for="itemImage" class="upload">
+            <div id="uploadPrompt">📷 Click to upload an image</div>
+            <div class="hint">JPG / PNG / WEBP — up to 5 MB</div>
+            <input type="file" id="itemImage" accept="image/*" hidden />
+            <img id="imagePreview" class="upload-preview hidden" alt="" />
+            <input type="hidden" id="itemImageUrl" />
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="itemOrder">Display order</label>
+            <input type="number" id="itemOrder" value="0" />
+          </div>
+          <div class="field" style="display:flex; flex-direction:column; gap:10px; justify-content:end;">
+            <label class="checkbox"><input type="checkbox" id="itemAvail" checked /> Available</label>
+            <label class="checkbox"><input type="checkbox" id="itemFeatured" /> Featured</label>
+          </div>
+        </div>
+      </form>
+      <div class="modal-foot">
+        <button class="btn btn-ghost"  data-close>Cancel</button>
+        <button class="btn btn-primary" id="saveItemBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CATEGORY MODAL -->
+  <div id="catModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="catModalTitle">New category</h3>
+        <button class="x" data-close>✕</button>
+      </div>
+      <form id="catForm" class="modal-body">
+        <input type="hidden" id="catId" />
+        <div class="field">
+          <label for="catName">Name *</label>
+          <input type="text" id="catName" required maxlength="60" />
+        </div>
+        <div class="field">
+          <label for="catDesc">Description</label>
+          <textarea id="catDesc" maxlength="200"></textarea>
+        </div>
+        <div class="field">
+          <label for="catOrder">Display order</label>
+          <input type="number" id="catOrder" value="0" />
+        </div>
+      </form>
+      <div class="modal-foot">
+        <button class="btn btn-ghost"  data-close>Cancel</button>
+        <button class="btn btn-primary" id="saveCatBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Are you sure?</h3>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMsg" class="muted">This action can't be undone.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost"  data-close>Cancel</button>
+        <button class="btn btn-danger" id="confirmOk">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div class="toast-wrap" id="toasts"></div>
+
+  <script src="js/settings.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
